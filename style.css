@@ -403,12 +403,12 @@ body {
 
 .quiz-nav {
   display: flex;
+  align-items: center;
   gap: 10px;
 }
 
 .btn-nav {
-  flex: 1;
-  padding: 11px;
+  padding: 11px 22px;
   border-radius: 12px;
   font-size: 15px;
   font-weight: 600;
@@ -426,21 +426,12 @@ body {
   background: #e5e7eb;
 }
 
-.btn-next {
-  background: linear-gradient(135deg, #7c5cfc, #6a48f5);
-  color: #ffffff;
-  box-shadow: 0 4px 16px rgba(124,92,252,0.3);
-}
-
-.btn-next:hover {
-  box-shadow: 0 6px 24px rgba(124,92,252,0.4);
-  transform: translateY(-1px);
-}
-
-.btn-next:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
+.nav-hint {
+  flex: 1;
+  text-align: right;
+  font-size: 12px;
+  color: #a78bfa;
+  letter-spacing: 0.5px;
 }
 
 /* ==================== 结果页面 ==================== */
@@ -493,8 +484,38 @@ body {
   font-size: 15px;
   color: #4b5563;
   line-height: 1.7;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
+.type-kws { display: flex; flex-wrap: wrap; gap: 8px; }
+.type-kw {
+  font-size: 12px; font-weight: 600; color: #6a48f5;
+  background: #f0ecff; border: 1px solid #e2d9ff;
+  padding: 5px 13px; border-radius: 999px;
+}
+
+/* 核心天赋组合 */
+.core-intro {
+  font-size: 14px; color: #4b5563; line-height: 1.8;
+  background: #faf9ff; border-radius: 12px; padding: 13px 15px; margin-bottom: 14px;
+}
+.core-dims { display: flex; gap: 8px; flex-wrap: wrap; }
+.core-dim {
+  flex: 1; min-width: 92px; text-align: center;
+  background: linear-gradient(135deg, #f6f3ff, #efeaff);
+  border: 1px solid #e6dfff; border-radius: 12px; padding: 11px 8px;
+}
+.core-dim-icon { display: block; font-size: 22px; line-height: 1.2; margin-bottom: 4px; }
+.core-dim-name { display: block; font-size: 13px; font-weight: 700; color: #5b21b6; }
+.core-dim-score { display: block; font-size: 12px; font-weight: 600; color: #8b7fc7; margin-top: 2px; }
+
+/* 天赋深度解析 */
+.depth-item {
+  padding: 12px 14px; background: #faf9ff; border-radius: 12px; margin-bottom: 10px;
+  border-left: 3px solid #a78bfa;
+}
+.depth-item:last-child { margin-bottom: 0; }
+.depth-k { font-size: 14px; font-weight: 700; color: #5b21b6; margin-bottom: 5px; }
+.depth-v { font-size: 13px; color: #4b5563; line-height: 1.8; }
 
 .result-section-title {
   font-size: 16px;
@@ -542,6 +563,22 @@ body {
   border-radius: 5px;
   transition: width 0.8s ease;
 }
+.score-bar-fill.lv-high { background: linear-gradient(90deg, #6d28d9, #8b5cf6); }
+.score-bar-fill.lv-mid  { background: linear-gradient(90deg, #a78bfa, #c4b5fd); }
+.score-bar-fill.lv-low  { background: linear-gradient(90deg, #d8d0f5, #e6e0fb); }
+.score-bar-desc {
+  font-size: 12px; line-height: 1.65; color: #6b7280; margin-top: 5px;
+}
+.score-bar-desc.lv-high { color: #5b21b6; }
+.score-legend {
+  display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+  font-size: 11px; color: #9ca3af;
+}
+.score-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.score-legend .lg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.score-legend .lg.lv-high { background: #7c5cfc; }
+.score-legend .lg.lv-mid  { background: #b4a2fa; }
+.score-legend .lg.lv-low  { background: #ded8f7; }
 
 /* 职业标签 */
 .career-tags {

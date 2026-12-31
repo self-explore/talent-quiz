@@ -1,6 +1,7 @@
 // ==================== 应用状态 ====================
 let currentQuestion = 0;
 let answers = new Array(QUESTIONS.length).fill(null);
+let autoAdvancing = false;
 
 // ==================== 初始化着陆页 ====================
 function initLanding() {
@@ -83,19 +84,21 @@ function renderQuestion() {
 
   // 更新导航按钮
   document.getElementById('btn-prev').style.visibility = currentQuestion === 0 ? 'hidden' : 'visible';
-  const btnNext = document.getElementById('btn-next');
-  if (currentQuestion === total - 1) {
-    btnNext.textContent = '查看结果 ›';
-    btnNext.disabled = answers[currentQuestion] === null;
-  } else {
-    btnNext.textContent = '下一题 ›';
-    btnNext.disabled = false;
-  }
+  document.getElementById('nav-hint').textContent =
+    currentQuestion === total - 1 ? '选完自动查看结果' : '选完自动进入下一题';
 }
 
+let autoTimer = null;
 function selectOption(value) {
+  if (autoAdvancing) return;
   answers[currentQuestion] = value;
   renderQuestion();
+  autoAdvancing = true;
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => {
+    autoAdvancing = false;
+    nextQuestion();
+  }, 220);
 }
 
 function nextQuestion() {
@@ -111,6 +114,8 @@ function nextQuestion() {
 }
 
 function prevQuestion() {
+  clearTimeout(autoTimer);
+  autoAdvancing = false;
   if (currentQuestion > 0) {
     currentQuestion--;
     renderQuestion();
@@ -229,6 +234,53 @@ function renderCareers(talentType) {
   `;
 }
 
+// ==================== 天赋深度解析渲染 ====================
+function levelOf(score) {
+  if (score >= 75) return 'high';
+  if (score >= 50) return 'mid';
+  return 'low';
+}
+
+function renderCoreCombo(talentType, scores) {
+  const dims = (talentType.dimensions || []).map(id => {
+    const d = DIMENSIONS.find(x => x.id === id);
+    if (!d) return '';
+    return `<div class="core-dim">
+      <span class="core-dim-icon">${d.icon}</span>
+      <span class="core-dim-name">${d.name.replace('天赋', '')}</span>
+      <span class="core-dim-score">${scores[id]}%</span>
+    </div>`;
+  }).join('');
+  return `
+    <div class="result-card">
+      <div class="result-section-title">核心天赋组合</div>
+      <div class="core-intro">${talentType.coreCombo || ''}</div>
+      ${dims ? `<div class="core-dims">${dims}</div>` : ''}
+    </div>
+  `;
+}
+
+function renderTalentDepth(talentType) {
+  const blocks = [
+    { k: '思维模式', v: talentType.thinking, c: '🧠' },
+    { k: '行为风格', v: talentType.behavior, c: '✨' },
+    { k: '潜在盲区', v: talentType.blindspot, c: '🌱' }
+  ].filter(b => b.v);
+  if (!blocks.length) return '';
+  return `
+    <div class="result-card">
+      <div class="result-section-title">天赋深度解析</div>
+      <div class="analysis-text" style="margin-bottom:16px">${talentType.analysis}</div>
+      ${blocks.map(b => `
+        <div class="depth-item">
+          <div class="depth-k">${b.c} ${b.k}</div>
+          <div class="depth-v">${b.v}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
 // ==================== 结果页面 ====================
 function showResult() {
   const scores = calculateScores();
@@ -238,16 +290,44 @@ function showResult() {
   document.getElementById('result-page').style.display = 'block';
 
   const content = document.getElementById('result-content');
+  const keywords = (talentType.keywords || []).map(k => `<span class="type-kw">${k}</span>`).join('');
+
+  // 维度按得分从高到低排序，附逐档解读
+  const sortedDims = [...DIMENSIONS].sort((a, b) => scores[b.id] - scores[a.id]);
+  const dimBars = sortedDims.map(d => {
+    const lv = levelOf(scores[d.id]);
+    const txt = (d.levels && d.levels[lv]) || d.desc;
+    return `
+      <div class="score-bar-item">
+        <div class="score-bar-header">
+          <span class="score-bar-name">${d.icon} ${d.name}</span>
+          <span class="score-bar-value">${scores[d.id]}%</span>
+        </div>
+        <div class="score-bar-track">
+          <div class="score-bar-fill lv-${lv}" style="width: ${scores[d.id]}%"></div>
+        </div>
+        <div class="score-bar-desc lv-${lv}">${txt}</div>
+      </div>
+    `;
+  }).join('');
+
   content.innerHTML = `
     <!-- 天赋类型卡片 -->
     <div class="result-card type-hero">
       <div class="result-type-badge">你的天赋类型</div>
       <div class="result-type-name">${talentType.name}</div>
       <div class="result-type-desc">${talentType.desc}</div>
+      ${keywords ? `<div class="type-kws">${keywords}</div>` : ''}
     </div>
 
     <!-- 专属金句 -->
     <div class="quote-hero">“${talentType.quote}”</div>
+
+    <!-- 核心天赋组合 -->
+    ${renderCoreCombo(talentType, scores)}
+
+    <!-- 天赋深度解析（思维 / 行为 / 盲区） -->
+    ${renderTalentDepth(talentType)}
 
     <!-- 历史原型人物 -->
     <div class="result-card archetype-card">
@@ -263,12 +343,6 @@ function showResult() {
       <div class="arch-why">${talentType.archetype.why}</div>
     </div>
 
-    <!-- 心理行为天赋分析 -->
-    <div class="result-card">
-      <div class="result-section-title">心理行为天赋分析</div>
-      <div class="analysis-text">${talentType.analysis}</div>
-    </div>
-
     <!-- 天赋优点 -->
     <div class="result-card">
       <div class="result-section-title">你的天赋优点</div>
@@ -277,20 +351,15 @@ function showResult() {
       </ul>
     </div>
 
-    <!-- 维度得分 -->
+    <!-- 十大维度得分 + 逐档解读 -->
     <div class="result-card">
-      <div class="result-section-title">十大维度得分</div>
-      ${DIMENSIONS.map(d => `
-        <div class="score-bar-item">
-          <div class="score-bar-header">
-            <span class="score-bar-name">${d.icon} ${d.name}</span>
-            <span class="score-bar-value">${scores[d.id]}%</span>
-          </div>
-          <div class="score-bar-track">
-            <div class="score-bar-fill" style="width: ${scores[d.id]}%"></div>
-          </div>
-        </div>
-      `).join('')}
+      <div class="result-section-title">十大维度得分 · 逐项解读</div>
+      <div class="score-legend">
+        <span><i class="lg lv-high"></i>突出优势 ≥75%</span>
+        <span><i class="lg lv-mid"></i>稳定能力 50-74%</span>
+        <span><i class="lg lv-low"></i>成长空间 &lt;50%</span>
+      </div>
+      ${dimBars}
     </div>
 
     <!-- 适合的工作（深度职业推荐） -->
