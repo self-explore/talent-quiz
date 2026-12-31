@@ -178,6 +178,57 @@ function matchTalentType(scores) {
   return bestType;
 }
 
+// ==================== 适合的工作 · 深度职业推荐 ====================
+function careerCard(id, rank) {
+  const c = (window.CAREER_LIBRARY || {})[id];
+  if (!c) return '';
+  return `
+    <div class="job-card">
+      <div class="job-head">
+        <div class="job-icon" style="background:${c.color}1a">${c.icon}</div>
+        <div class="job-headinfo">
+          <div class="job-title">${c.title}</div>
+          <div class="job-cat" style="color:${c.color}">${c.category}</div>
+        </div>
+        ${rank ? `<span class="job-rank">首选 ${rank}</span>` : ''}
+      </div>
+      <div class="job-desc">${c.desc}</div>
+      <div class="job-traits">${c.traits.map(t => `<span>${t}</span>`).join('')}</div>
+      <div class="job-meta">
+        <div class="job-meta-row"><span class="job-meta-k">薪资参考</span><span class="job-meta-v">${c.salary}</span></div>
+        <div class="job-meta-row"><span class="job-meta-k">前景</span><span class="job-meta-v">${c.outlook}</span></div>
+        <div class="job-meta-row"><span class="job-meta-k">发展方向</span><span class="job-meta-v">${c.direction}</span></div>
+      </div>
+      <div class="job-path">${c.pathHint}</div>
+      <div class="job-tags">${c.tags.map(t => `<span class="job-tag" style="background:${c.color}14;color:${c.color}">${t}</span>`).join('')}</div>
+    </div>
+  `;
+}
+
+function renderCareers(talentType) {
+  const cfg = (window.TYPE_CAREERS || {})[talentType.id];
+  if (!cfg) return '';
+  const featured = cfg.featured.map((id, i) => careerCard(id, i + 1)).join('');
+  const more = cfg.more.map(id => {
+    const c = (window.CAREER_LIBRARY || {})[id];
+    return c ? `<span class="career-more">${c.icon} ${c.title}</span>` : '';
+  }).join('');
+  return `
+    <div class="result-card">
+      <div class="result-section-title">适合你的工作方向</div>
+      <div class="career-logic">${cfg.matchLogic}</div>
+      <div class="best-roles">
+        ${talentType.bestRoles.map(r => `<span class="best-role">${r}</span>`).join('')}
+      </div>
+      <div class="result-subtitle">首选推荐职业</div>
+      <div class="job-list">${featured}</div>
+      <div class="result-subtitle">也可以看看</div>
+      <div class="career-more-list">${more}</div>
+      <div class="career-note">薪资与前景为市场调研参考，因城市、经验与个人能力而异，仅供方向参考。</div>
+    </div>
+  `;
+}
+
 // ==================== 结果页面 ====================
 function showResult() {
   const scores = calculateScores();
@@ -242,17 +293,8 @@ function showResult() {
       `).join('')}
     </div>
 
-    <!-- 适合岗位 -->
-    <div class="result-card">
-      <div class="result-section-title">最适合你的岗位</div>
-      <div class="best-roles">
-        ${talentType.bestRoles.map(r => `<span class="best-role">${r}</span>`).join('')}
-      </div>
-      <div class="result-subtitle">相关职业方向</div>
-      <div class="career-tags">
-        ${talentType.careers.map(c => `<span class="career-tag">${c}</span>`).join('')}
-      </div>
-    </div>
+    <!-- 适合的工作（深度职业推荐） -->
+    ${renderCareers(talentType)}
 
     <!-- 成长建议 -->
     <div class="result-card">
